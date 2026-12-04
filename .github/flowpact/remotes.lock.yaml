@@ -119,6 +119,53 @@ remotes:
       issue:
         contents: read
         issues: write
+  actions-fyi/shared-workflows/.github/workflows/_go.yml@v5.0.0:
+    sha: 18a85b513acf9ea81f0bd4d7e329ad9f26f37ef3
+    kind: workflow
+    inputs:
+      working-directory:
+        type: string
+        default: .
+      task:
+        type: string
+        default: ci
+      checks:
+        type: string
+        default: verify tidy format vet build test
+      lint:
+        type: boolean
+        default: true
+      coverage-file:
+        type: string
+        default: coverage.out
+      minor-types:
+        type: string
+        default: feat refactor
+    jobPermissions:
+      project:
+        contents: read
+      check:
+        contents: read
+      lint:
+        contents: read
+      api:
+        contents: read
+      api-level:
+        contents: read
+        pull-requests: read
+  actions-fyi/shared-workflows/.github/workflows/_gofix.yml@v5.0.0:
+    sha: 18a85b513acf9ea81f0bd4d7e329ad9f26f37ef3
+    kind: workflow
+    inputs:
+      working-directory:
+        type: string
+        default: .
+      task:
+        type: string
+        default: fix
+    jobPermissions:
+      fix:
+        contents: read
   actions-fyi/shared-workflows/.github/workflows/_label-sync.yml@v5.0.0:
     sha: 18a85b513acf9ea81f0bd4d7e329ad9f26f37ef3
     kind: workflow
