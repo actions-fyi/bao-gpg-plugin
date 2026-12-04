@@ -230,8 +230,11 @@ named GPG key and the specified hash algorithm.
 
 - `format` `(string: "base64")` – Specifies the encoding format for the returned signature. Valid encoding format are:
 
-    - `base64`
-    - `ascii-armor`
+    - `base64` – a detached signature, base64 encoded
+    - `ascii-armor` – a detached signature, ASCII-armored (what apt reads as `Release.gpg`)
+    - `clearsign` – the input wrapped in a cleartext signature (what apt reads as `InRelease`).
+      The input must be text. As in any cleartext signature, spaces, tabs and carriage returns
+      at the end of a line are not part of the signed text and are dropped from the output.
 
 - `input` `(string: <required>)` – Specifies the **base64 encoded** input data.
 
@@ -263,6 +266,18 @@ $ curl \
 }
 ```
 
+### Sample request for an apt `InRelease` file
+
+```
+$ jq -n --arg input "$(base64 -w0 Release)" '{input: $input, format: "clearsign"}' |
+    curl \
+        --header "X-Vault-Token: ..." \
+        --request POST \
+        --data @- \
+        https://bao.example.com/v1/gpg/sign/my-key |
+    jq -r .data.signature > InRelease
+```
+
 ## Verify Signed Data
 
 
@@ -281,8 +296,13 @@ This endpoint returns whether the provided signature is valid for the given data
 
     - `base64`
     - `ascii-armor`
+    - `clearsign` – `signature` is a whole cleartext-signed document. It is valid only if it
+      holds nothing but one signed block: text before or after the block is not covered by the
+      signature.
 
-- `input` `(string: <required>)` – Specifies the **base64 encoded** input data.
+- `input` `(string: <required>)` – Specifies the **base64 encoded** input data. Optional with the
+  `clearsign` format, where the signed text is part of the signature; when given, it must match
+  that text, whitespace at the end of lines aside.
 
 - `signature` `(string: "")` – Specifies the signature output from the
   `/gpg/sign` function.

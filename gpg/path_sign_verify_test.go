@@ -1,9 +1,14 @@
 package gpg
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
+	"strings"
 	"testing"
 
+	"github.com/ProtonMail/go-crypto/openpgp"
+	"github.com/ProtonMail/go-crypto/openpgp/clearsign"
 	"github.com/openbao/openbao/sdk/v2/logical"
 )
 
@@ -164,4 +169,141 @@ func TestGPG_SignVerify(t *testing.T) {
 	req.Data["input"] = "foobar"
 	signRequest(req, "test", true, "")
 	verifyRequest(req, "test", true, false, signature)
+}
+
+func TestGPG_ClearSignVerify(t *testing.T) {
+	storage := &logical.InmemStorage{}
+	b := Backend()
+
+	for _, name := range []string{"test", "other"} {
+		_, err := b.HandleRequest(context.Background(), &logical.Request{
+			Storage:   storage,
+			Operation: logical.UpdateOperation,
+			Path:      "keys/" + name,
+			Data: map[string]interface{}{
+				"real_name": "OpenBao GPG test",
+				"email":     "bao@example.com",
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	keyResponse, err := b.HandleRequest(context.Background(), &logical.Request{
+		Storage:   storage,
+		Operation: logical.ReadOperation,
+		Path:      "keys/test",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyring, err := openpgp.ReadArmoredKeyRing(strings.NewReader(keyResponse.Data["public_key"].(string)))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sign := func(input []byte, algorithm string) string {
+		t.Helper()
+		response, err := b.HandleRequest(context.Background(), &logical.Request{
+			Storage:   storage,
+			Operation: logical.UpdateOperation,
+			Path:      "sign/test",
+			Data: map[string]interface{}{
+				"input":     base64.StdEncoding.EncodeToString(input),
+				"format":    "clearsign",
+				"algorithm": algorithm,
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if response == nil || response.IsError() {
+			t.Fatalf("not expected error response: %#v", response)
+		}
+		return response.Data["signature"].(string)
+	}
+	verify := func(keyName, signature string, input []byte) bool {
+		t.Helper()
+		data := map[string]interface{}{
+			"signature": signature,
+			"format":    "clearsign",
+		}
+		if input != nil {
+			data["input"] = base64.StdEncoding.EncodeToString(input)
+		}
+		response, err := b.HandleRequest(context.Background(), &logical.Request{
+			Storage:   storage,
+			Operation: logical.UpdateOperation,
+			Path:      "verify/" + keyName,
+			Data:      data,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if response == nil || response.IsError() {
+			t.Fatalf("not expected error response: %#v", response)
+		}
+		return response.Data["valid"].(bool)
+	}
+
+	// The shape of an apt Release file, with a line that needs dash-escaping.
+	release := []byte("Origin: example\nSuite: stable\n- dashed line\nSHA256:\n abc 123 main/binary-amd64/Packages\n")
+
+	for algorithm, header := range map[string]string{
+		"sha2-256": "Hash: SHA256",
+		"sha2-384": "Hash: SHA384",
+		"sha2-512": "Hash: SHA512",
+	} {
+		signed := sign(release, algorithm)
+		if !strings.HasPrefix(signed, "-----BEGIN PGP SIGNED MESSAGE-----\n"+header+"\n") {
+			t.Fatalf("not a cleartext signature with %s:\n%s", header, signed)
+		}
+
+		// Checked with the library directly, as a client such as apt would with the public key.
+		block, rest := clearsign.Decode([]byte(signed))
+		if block == nil || len(rest) != 0 {
+			t.Fatalf("the cleartext signature doesn't decode:\n%s", signed)
+		}
+		if _, err := block.VerifySignature(keyring, nil); err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(block.Plaintext, release) {
+			t.Fatalf("plaintext differs: %q", block.Plaintext)
+		}
+
+		if !verify("test", signed, nil) {
+			t.Fatal("expected the signature to verify without input")
+		}
+		if !verify("test", signed, release) {
+			t.Fatal("expected the signature to verify with its input")
+		}
+	}
+
+	signed := sign(release, "sha2-256")
+	if verify("other", signed, nil) {
+		t.Fatal("expected verification with another key to fail")
+	}
+	if verify("test", signed, []byte("something else\n")) {
+		t.Fatal("expected verification against another input to fail")
+	}
+	if verify("test", strings.Replace(signed, "Suite: stable", "Suite: testing", 1), nil) {
+		t.Fatal("expected a tampered text to fail")
+	}
+	if verify("test", "unsigned preamble\n"+signed, nil) {
+		t.Fatal("expected text before the signed block to fail")
+	}
+	if verify("test", signed+"unsigned trailer\n", nil) {
+		t.Fatal("expected text after the signed block to fail")
+	}
+	if verify("test", "not a signature", nil) {
+		t.Fatal("expected a document without a signed block to fail")
+	}
+	// A cleartext signature doesn't keep whitespace at the end of a line.
+	trailing := []byte("Origin: example \t\nSuite: stable\r\n")
+	if !verify("test", sign(trailing, "sha2-256"), trailing) {
+		t.Fatal("expected an input with trailing whitespace to verify")
+	}
+	if !verify("test", "\n"+signed+"\n", nil) {
+		t.Fatal("expected surrounding blank lines to be accepted")
+	}
 }
