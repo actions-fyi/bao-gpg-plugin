@@ -112,8 +112,8 @@ remotes:
         id-token: write
       issue:
         issues: write
-  actions-fyi/shared-workflows/.github/workflows/_go.yml@v5.0.0:
-    sha: 18a85b513acf9ea81f0bd4d7e329ad9f26f37ef3
+  actions-fyi/shared-workflows/.github/workflows/_go.yml@v5.1.0:
+    sha: ac9e67b0a19b153c3dcdf0853273d66548239486
     kind: workflow
     inputs:
       working-directory:
@@ -144,10 +144,9 @@ remotes:
       api:
         contents: read
       api-level:
-        contents: read
         pull-requests: read
-  actions-fyi/shared-workflows/.github/workflows/_gofix.yml@v5.0.0:
-    sha: 18a85b513acf9ea81f0bd4d7e329ad9f26f37ef3
+  actions-fyi/shared-workflows/.github/workflows/_gofix.yml@v5.1.0:
+    sha: ac9e67b0a19b153c3dcdf0853273d66548239486
     kind: workflow
     inputs:
       working-directory:
@@ -342,8 +341,8 @@ remotes:
         security-events: write
         contents: read
         actions: read
-  actions-fyi/sync-workflows/.github/workflows/_workflow-sync-dispatch.yml@v0.9.0:
-    sha: fd27d7e7f2f309b9354f8a705e1e82f4461fdfd0
+  actions-fyi/sync-workflows/.github/workflows/_workflow-sync-dispatch.yml@v0.10.0:
+    sha: c38c39f40a97e6c465222e491ed5c42bf83871b0
     kind: workflow
     inputs:
       event-type:
@@ -351,10 +350,9 @@ remotes:
         default: workflow-sync
     jobPermissions:
       dispatch:
-        contents: read
         id-token: write
-  actions-fyi/sync-workflows/.github/workflows/_workflow-sync.yml@v0.9.0:
-    sha: fd27d7e7f2f309b9354f8a705e1e82f4461fdfd0
+  actions-fyi/sync-workflows/.github/workflows/_workflow-sync.yml@v0.10.0:
+    sha: c38c39f40a97e6c465222e491ed5c42bf83871b0
     kind: workflow
     inputs:
       dry-run:
