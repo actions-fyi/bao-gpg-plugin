@@ -52,6 +52,9 @@ allow:
   # Releases: _go-release.yml's image job and the attestations of every release job; from the
   # tools' configuration, not Harden-Runner's records, which the first releases will complete
   - cgr.dev # ko's default base image, cgr.dev/chainguard/static
+  - index.docker.io # Docker Hub: base images a repository's .ko.yaml names, such as busybox:musl
+  - auth.docker.io # Docker Hub's token service
+  - production.cloudfront.docker.com # Docker Hub's blobs
   - fulcio.sigstore.dev # Sigstore's certificate authority: public repositories' attestations
   - rekor.sigstore.dev # Sigstore's transparency log: public repositories' attestations
   # DeepSource: _coverage.yml's report job, where coverage-providers names deepsource
