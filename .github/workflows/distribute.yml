@@ -18,4 +18,4 @@ jobs:
       contents: read # Download the release's assets, and read go.mod
       attestations: read # Read the attestations
       packages: write # Tag the image
-    uses: actions-fyi/shared-workflows/.github/workflows/_distribute.yml@v5.4.0
+    uses: actions-fyi/shared-workflows/.github/workflows/_distribute.yml@v5.5.0
