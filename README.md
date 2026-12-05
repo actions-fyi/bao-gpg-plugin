@@ -14,12 +14,21 @@ from the HashiCorp Vault SDK to the OpenBao SDK. Beyond the port, it adds cleart
 
 ## Setup
 
-Build the plugin, put the binary into OpenBao's
-[plugin directory](https://openbao.org/docs/plugins/), then register and mount it:
+Each [release](https://github.com/actions-fyi/bao-gpg-plugin/releases) carries the plugin in two
+forms, both with build provenance attested (`gh attestation verify`):
+
+- Archives of the `bao-gpg-plugin` binary, one per platform.
+- A container image, `ghcr.io/actions-fyi/bao-gpg-plugin`, built with [ko](https://ko.build): the
+  binary on a busybox base, at `/ko-app/bao-gpg-plugin`, which is the image's entrypoint. OpenBao
+  can load a plugin from such an image; see its [plugin documentation](https://openbao.org/docs/plugins/).
+
+Or build it:
 
 ```bash
 CGO_ENABLED=0 go build -trimpath -o bao-gpg-plugin .
 ```
+
+With the binary in OpenBao's plugin directory, register and mount it:
 
 ```bash
 bao plugin register -sha256="$(sha256sum bao-gpg-plugin | cut -d' ' -f1)" secret bao-gpg-plugin
