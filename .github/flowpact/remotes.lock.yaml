@@ -73,6 +73,22 @@ remotes:
         contents: read
         actions: read
         id-token: write
+  actions-fyi/shared-workflows/.github/workflows/_distribute.yml@v5.3.0:
+    sha: d420a041b63d28d8e139ca6965c75a3110b5e26c
+    kind: workflow
+    inputs:
+      release-workflow:
+        type: string
+        default: actions-fyi/shared-workflows/.github/workflows/_go-release.yml
+    jobPermissions:
+      verify:
+        contents: read
+        attestations: read
+      image:
+        attestations: read
+        packages: write
+      go-proxy:
+        contents: read
   actions-fyi/shared-workflows/.github/workflows/_explain.yml@v5.2.0:
     sha: ec4febf0548b237aad30a2aa6e3743cb364fa94d
     kind: workflow
@@ -112,6 +128,32 @@ remotes:
         id-token: write
       issue:
         issues: write
+  actions-fyi/shared-workflows/.github/workflows/_go-release.yml@v5.3.0:
+    sha: d420a041b63d28d8e139ca6965c75a3110b5e26c
+    kind: workflow
+    inputs:
+      commands:
+        type: string
+        default: ''
+      image-package:
+        type: string
+        default: ''
+    jobPermissions:
+      tag:
+        contents: read
+        id-token: write
+      binaries:
+        contents: read
+        id-token: write
+        attestations: write
+      image:
+        contents: read
+        id-token: write
+        attestations: write
+        packages: write
+      finish:
+        contents: read
+        id-token: write
   actions-fyi/shared-workflows/.github/workflows/_go.yml@v5.2.0:
     sha: ec4febf0548b237aad30a2aa6e3743cb364fa94d
     kind: workflow
