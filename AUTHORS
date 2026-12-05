@@ -1,0 +1,11 @@
+# The people who wrote this plugin, in order of first contribution.
+#
+# Up to commit a52de71 it was developed as vault-gpg-plugin
+# (https://github.com/LeSuisse/vault-gpg-plugin), whose history this repository
+# does not carry: the code was imported as a snapshot.
+
+Thomas Gerbet
+Fergal Gribben
+Trishank Karthik Kuppusamy
+Niranjan Rajendran
+Matthias Fax
