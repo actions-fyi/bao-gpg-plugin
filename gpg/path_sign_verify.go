@@ -235,9 +235,16 @@ func (b *backend) pathVerifyWrite(ctx context.Context, req *logical.Request, dat
 	switch format {
 	case "base64":
 		decoder := base64.NewDecoder(base64.StdEncoding, signature)
-		_, err = openpgp.CheckDetachedSignature(keyring, message, decoder, nil)
+		_, err = openpgp.CheckDetachedSignatureAndHash(keyring, message, decoder, allowedSignatureHashes, nil)
 	case "ascii-armor":
-		_, err = openpgp.CheckArmoredDetachedSignature(keyring, message, signature, nil)
+		var block *armor.Block
+		block, err = armor.Decode(signature)
+		if err == nil && block.Type != openpgp.SignatureType {
+			err = fmt.Errorf("expected %q, got %q", openpgp.SignatureType, block.Type)
+		}
+		if err == nil {
+			_, err = openpgp.CheckDetachedSignatureAndHash(keyring, message, block.Body, allowedSignatureHashes, nil)
+		}
 	}
 
 	resp := &logical.Response{
@@ -273,7 +280,7 @@ func clearSign(entity *openpgp.Entity, input []byte, config *packet.Config) (str
 }
 
 // verifyClearSigned reports whether the document is a single cleartext signature made with a key
-// of the keyring. Text around the signed block is not covered by the signature, so a document
+// of the keyring, over a hash of the SHA-2 family. Text around the signed block is not covered by the signature, so a document
 // that has any is rejected. A non-empty input must be the text the document signs, whitespace at
 // the end of its lines aside.
 func verifyClearSigned(keyring openpgp.KeyRing, document string, input []byte) bool {
@@ -285,7 +292,8 @@ func verifyClearSigned(keyring openpgp.KeyRing, document string, input []byte) b
 	if block == nil || len(bytes.TrimSpace(rest)) != 0 {
 		return false
 	}
-	if _, err := block.VerifySignature(keyring, nil); err != nil {
+	// block.VerifySignature would accept any hash, so the signature is checked like a detached one.
+	if _, err := openpgp.CheckDetachedSignatureAndHash(keyring, bytes.NewReader(block.Bytes), block.ArmoredSignature.Body, allowedSignatureHashes, nil); err != nil {
 		return false
 	}
 

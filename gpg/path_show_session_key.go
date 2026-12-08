@@ -71,13 +71,13 @@ func (b *backend) pathShowSessionKeyWrite(ctx context.Context, req *logical.Requ
 		return nil, err
 	}
 
-	signerKey := data.Get("signer_key").(string)
-	if signerKey != "" {
-		el, err := openpgp.ReadArmoredKeyRing(strings.NewReader(signerKey))
+	var signer *openpgp.Entity
+	if signerKey := data.Get("signer_key").(string); signerKey != "" {
+		signer, err = readArmoredEntity(signerKey)
 		if err != nil {
 			return logical.ErrorResponse(err.Error()), logical.ErrInvalidRequest
 		}
-		keyring = append(keyring, el[0])
+		keyring = append(keyring, signer)
 	}
 
 	ciphertextEncoded := strings.NewReader(data.Get("ciphertext").(string))
@@ -91,6 +91,27 @@ func (b *backend) pathShowSessionKeyWrite(ctx context.Context, req *logical.Requ
 			return logical.ErrorResponse(err.Error()), logical.ErrInvalidRequest
 		}
 		ciphertextDecoder = block.Body
+	}
+
+	// With a signer key, the session key is only given out for a message that the signer signed.
+	// Checking the signature means decrypting the whole message, so it is read once for that and
+	// once more for its session key.
+	if signer != nil {
+		ciphertext, err := io.ReadAll(ciphertextDecoder)
+		if err != nil {
+			return logical.ErrorResponse(err.Error()), logical.ErrInvalidRequest
+		}
+		md, err := openpgp.ReadMessage(bytes.NewReader(ciphertext), keyring, nil, nil)
+		if err != nil {
+			return logical.ErrorResponse(err.Error()), logical.ErrInvalidRequest
+		}
+		if _, err = io.Copy(io.Discard, md.UnverifiedBody); err != nil {
+			return logical.ErrorResponse(err.Error()), logical.ErrInvalidRequest
+		}
+		if err = checkSignedBy(md, signer); err != nil {
+			return logical.ErrorResponse("Signature is invalid or not present: %s", err), nil
+		}
+		ciphertextDecoder = bytes.NewReader(ciphertext)
 	}
 
 	var p packet.Packet
@@ -108,7 +129,13 @@ func (b *backend) pathShowSessionKeyWrite(ctx context.Context, req *logical.Requ
 			encryptedKey := *p
 			keys := keyring.KeysById(encryptedKey.KeyId)
 			for _, key := range keys {
-				encryptedKey.Decrypt(key.PrivateKey, nil)
+				// The signer key, if any, is in the keyring with its public part only.
+				if key.PrivateKey == nil {
+					continue
+				}
+				if err := encryptedKey.Decrypt(key.PrivateKey, nil); err != nil {
+					continue
+				}
 
 				if len(encryptedKey.Key) > 0 {
 					sessionKey = fmt.Sprintf("%d:%s", encryptedKey.CipherFunc, strings.ToUpper(hex.EncodeToString(encryptedKey.Key)))

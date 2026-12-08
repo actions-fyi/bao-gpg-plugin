@@ -37,7 +37,7 @@ it must be deleted first.
 
 - `key` `(string: <required - if generate is false>)` – Specifies the ASCII-armored GPG private key to use. Only used if generate is false.
 
-- `key_bits` `(int: 2048)` – Specifies the number of bits of the generated GPG key to use. Only used if generate is true.
+- `key_bits` `(int: 2048)` – Specifies the number of bits of the generated GPG key to use, from 2048 to 4096. Only used if generate is true.
 
 - `exportable` `(bool: false)` – Specifies if the raw key is exportable.
 
@@ -281,7 +281,9 @@ $ jq -n --arg input "$(base64 -w0 Release)" '{input: $input, format: "clearsign"
 ## Verify Signed Data
 
 
-This endpoint returns whether the provided signature is valid for the given data.
+This endpoint returns whether the provided signature is valid for the given data. Only
+signatures over a SHA-2 hash (SHA-224, SHA-256, SHA-384 or SHA-512) are valid: MD5, SHA-1 and
+RIPEMD-160 are refused.
 
 
 | Method   | Path                         | Produces               |
@@ -356,7 +358,7 @@ This endpoint decrypts the provided ciphertext using the named GPG key.
 
 - `ciphertext` `(string: <required>)` – Specifies the ciphertext to decrypt.
 
-- `signer_key` `(string: "")` – Specifies the GPG key ASCII-armored of the signer. If present, the ciphertext must be signed and the signature valid otherwise the decryption fail.
+- `signer_key` `(string: "")` – Specifies the GPG key ASCII-armored of the signer. If present, the ciphertext must be signed by this key, over a SHA-2 hash, and the signature valid, otherwise the decryption fails.
 
 
 ### Sample Payload
@@ -407,7 +409,7 @@ This endpoint decrypts and returns the session key of the provided ciphertext us
 
 - `ciphertext` `(string: <required>)` – Specifies the ciphertext to decrypt.
 
-- `signer_key` `(string: "")` – Specifies the GPG key ASCII-armored of the signer. If present, the ciphertext must be signed and the signature valid otherwise the decryption fail.
+- `signer_key` `(string: "")` – Specifies the GPG key ASCII-armored of the signer. If present, the ciphertext must be signed by this key, over a SHA-2 hash, and the signature valid, otherwise the decryption fails.
 
 ### Sample Payload
 

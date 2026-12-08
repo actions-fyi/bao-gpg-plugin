@@ -42,7 +42,7 @@ Once mounted, the plugin exposes [this HTTP API](docs/http-api.md).
 
 ## Signing an apt repository
 
-Generated keys are RSA only (`key_bits` of 2048 or more); an existing armored private key of
+Generated keys are RSA only (`key_bits` from 2048 to 4096); an existing armored private key of
 another type can be imported with `generate=false`.
 
 ```bash

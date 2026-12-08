@@ -96,13 +96,17 @@ func testAccStepCreateKey(t *testing.T, b logical.Backend, s logical.Storage, na
 		Data:      keyData,
 		Storage:   s,
 	})
-	if !expectFail {
-		if err != nil {
-			t.Error(err)
+	if expectFail {
+		if err == nil && !resp.IsError() {
+			t.Errorf("creating key %s with %v was accepted but should have failed", name, keyData)
 		}
-		if resp.IsError() {
-			t.Error(resp.Error())
-		}
+		return
+	}
+	if err != nil {
+		t.Error(err)
+	}
+	if resp.IsError() {
+		t.Error(resp.Error())
 	}
 }
 

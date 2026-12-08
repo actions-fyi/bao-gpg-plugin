@@ -107,9 +107,20 @@ func (b *backend) entity(entry *keyEntry) (*openpgp.Entity, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(el) == 0 {
+		return nil, fmt.Errorf("the stored key holds no key")
+	}
 
 	return el[0], nil
 }
+
+// maxKeyBits bounds the size of a generated key, as the time to generate an RSA key grows steeply
+// with its size and holds the request meanwhile. It is GnuPG's own default maximum.
+const maxKeyBits = 4096
+
+// invalidIdentityChars are the characters an OpenPGP user ID can't hold in its name, comment or
+// email.
+const invalidIdentityChars = "()<>\x00"
 
 func serializePrivateWithoutSigning(w io.Writer, e *openpgp.Entity) (err error) {
 	foundPrivateKey := false
@@ -207,6 +218,14 @@ func (b *backend) pathKeyCreate(ctx context.Context, req *logical.Request, data 
 		if keyBits < 2048 {
 			return logical.ErrorResponse("Keys < 2048 bits are unsafe and not supported"), nil
 		}
+		if keyBits > maxKeyBits {
+			return logical.ErrorResponse(fmt.Sprintf("Keys > %d bits are not supported", maxKeyBits)), nil
+		}
+		for field, value := range map[string]string{"real_name": realName, "email": email, "comment": comment} {
+			if strings.ContainsAny(value, invalidIdentityChars) {
+				return logical.ErrorResponse(fmt.Sprintf("%s must not contain any of \"()<>\\x00\"", field)), nil
+			}
+		}
 		config := packet.Config{
 			RSABits: keyBits,
 		}
@@ -222,11 +241,11 @@ func (b *backend) pathKeyCreate(ctx context.Context, req *logical.Request, data 
 		if key == "" {
 			return logical.ErrorResponse("the key value is required for generated keys"), nil
 		}
-		el, err := openpgp.ReadArmoredKeyRing(strings.NewReader(key))
+		entity, err := readArmoredEntity(key)
 		if err != nil {
 			return logical.ErrorResponse(err.Error()), nil
 		}
-		err = serializePrivateWithoutSigning(&buf, el[0])
+		err = serializePrivateWithoutSigning(&buf, entity)
 		if err != nil {
 			return logical.ErrorResponse("the key could not be serialized, is a private key present?"), nil
 		}
