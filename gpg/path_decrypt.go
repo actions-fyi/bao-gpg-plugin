@@ -69,13 +69,13 @@ func (b *backend) pathDecryptWrite(ctx context.Context, req *logical.Request, da
 		return nil, err
 	}
 
-	signerKey := data.Get("signer_key").(string)
-	if signerKey != "" {
-		el, err := openpgp.ReadArmoredKeyRing(strings.NewReader(signerKey))
+	var signer *openpgp.Entity
+	if signerKey := data.Get("signer_key").(string); signerKey != "" {
+		signer, err = readArmoredEntity(signerKey)
 		if err != nil {
 			return logical.ErrorResponse(err.Error()), logical.ErrInvalidRequest
 		}
-		keyring = append(keyring, el[0])
+		keyring = append(keyring, signer)
 	}
 
 	ciphertextEncoded := strings.NewReader(data.Get("ciphertext").(string))
@@ -105,8 +105,10 @@ func (b *backend) pathDecryptWrite(ctx context.Context, req *logical.Request, da
 		return nil, err
 	}
 
-	if signerKey != "" && (!md.IsSigned || md.SignedBy == nil || md.SignatureError != nil) {
-		return logical.ErrorResponse("Signature is invalid or not present: %s", md.SignatureError), nil
+	if signer != nil {
+		if err = checkSignedBy(md, signer); err != nil {
+			return logical.ErrorResponse("Signature is invalid or not present: %s", err), nil
+		}
 	}
 
 	return &logical.Response{

@@ -47,8 +47,10 @@ func (b *backend) pathExportKeyRead(ctx context.Context, req *logical.Request, d
 	if err != nil {
 		return nil, err
 	}
-	w.Write(entry.SerializedKey)
-	if w.Close() != nil {
+	if _, err = w.Write(entry.SerializedKey); err != nil {
+		return nil, err
+	}
+	if err = w.Close(); err != nil {
 		return nil, err
 	}
 

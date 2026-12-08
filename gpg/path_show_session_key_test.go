@@ -60,7 +60,6 @@ func TestGPG_ShowSessionKey(t *testing.T) {
 
 	showSessionKey("test", encryptedSessionMessageASCIIArmored, "ascii-armor", "", "9:BDF8F7A2A573556C1E7D2FE9ADDCA7188C451C60B5311025F2A900E9FC61809E")
 	showSessionKey("test", encryptedSessionMessageBase64Encoded, "base64", "", "9:EC211D19FA4FFC7F88B6AC6A1112C88032910753AB52FEF10C71D850A721151C")
-	showSessionKey("test", encryptedAndSignedSessionMessageASCIIArmored, "ascii-armor", publicSessionSignerKey, "9:E82F18EF202C2356CB758B56B79D4F4CCAD6CC21FDFBB6867FCFAC25BC10863C")
 	showSessionKey("test", encryptedSessionMessageASCIIArmored[:398], "ascii-armor", "", "9:BDF8F7A2A573556C1E7D2FE9ADDCA7188C451C60B5311025F2A900E9FC61809E")
 	showSessionKey("test", encryptedSessionMessageBase64EncodedWithMultipleKeys, "base64", "", "9:F8054D6D0F6E9C89155B829BC71E0613472EA70E32B9DA7893960536B04BB2BD")
 }
@@ -133,6 +132,12 @@ func TestGPG_ShowSessionKeyError(t *testing.T) {
 
 	// Signer key is not properly ASCII-armored
 	showSessionKeyMustFail("test", encryptedSessionMessageASCIIArmored, "ascii-armor", "Signer key is not ASCII armored")
+
+	// Message is not signed
+	showSessionKeyMustFail("test", encryptedSessionMessageASCIIArmored, "ascii-armor", publicSessionSignerKey)
+
+	// Signer key has expired since it signed the message
+	showSessionKeyMustFail("test", encryptedAndSignedSessionMessageASCIIArmored, "ascii-armor", publicSessionSignerKey)
 }
 
 //nolint:gosec
