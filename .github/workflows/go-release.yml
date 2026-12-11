@@ -12,6 +12,10 @@ name: Release
 #   GO_RELEASE_IMAGE, the package the image is built from; both optional.
 # - The org's variable DOCKERHUB_USERNAME and secret DOCKERHUB_TOKEN, a read-only Docker Hub token,
 #   with which the image job pulls a base image from Docker Hub; without them, it pulls anonymously.
+# - The custom property go-release-sign, which org owners set: true signs the release's checksums
+#   with the org's release key in OpenBao. The repository then also needs a release environment
+#   that admits only v* tags. The org's secrets CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET,
+#   the Cloudflare Access service token in front of OpenBao, are passed for it.
 #
 # The repository also needs immutable releases, and a tag ruleset on v* that lets only release
 # managers create tags and allows no updates or deletions: the jobs build and sign whatever the tag
@@ -37,10 +41,12 @@ jobs:
       id-token: write # Exchange for the Octo STS token that writes the draft; sign the attestations
       attestations: write # Store the attestations
       packages: write # Push the image to the GitHub Container Registry
-    uses: actions-fyi/shared-workflows/.github/workflows/_go-release.yml@v5.8.1
+    uses: actions-fyi/shared-workflows/.github/workflows/_go-release.yml@v6.0.0
     with:
       commands: ${{ vars.GO_RELEASE_COMMANDS }}
       image-package: ${{ vars.GO_RELEASE_IMAGE }}
       dockerhub-username: ${{ vars.DOCKERHUB_USERNAME }}
     secrets:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
