@@ -16,6 +16,8 @@ name: Release
 #   with the org's release key in OpenBao. The repository then also needs a release environment
 #   that admits only v* tags. The org's secrets CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET,
 #   the Cloudflare Access service token in front of OpenBao, are passed for it.
+# - The custom property go-release-deb, which org owners set: true also packages the linux binaries
+#   as .deb, configured by the repository's packaging/nfpm.yaml.
 #
 # The repository also needs immutable releases, and a tag ruleset on v* that lets only release
 # managers create tags and allows no updates or deletions: the jobs build and sign whatever the tag
@@ -41,7 +43,7 @@ jobs:
       id-token: write # Exchange for the Octo STS token that writes the draft; sign the attestations
       attestations: write # Store the attestations
       packages: write # Push the image to the GitHub Container Registry
-    uses: actions-fyi/shared-workflows/.github/workflows/_go-release.yml@v6.0.1
+    uses: actions-fyi/shared-workflows/.github/workflows/_go-release.yml@v8.0.0
     with:
       commands: ${{ vars.GO_RELEASE_COMMANDS }}
       image-package: ${{ vars.GO_RELEASE_IMAGE }}
